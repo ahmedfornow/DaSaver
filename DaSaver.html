@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DaSaver · مركز القيادة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --void:#0A0B0E; --void-2:#0E1014;
+    --surface:#141519; --surface-2:#1B1D22; --surface-3:#22252B;
+    --hairline:#2A2E36; --hairline-soft:#1E222A;
+    --text:#F4F5F7; --text-dim:#9096A0; --text-faint:#5C616B;
+    --pos:#3EE0A0; --pos-soft:rgba(62,224,160,.12);
+    --neg:#FF8A5B; --neg-soft:rgba(255,138,91,.12);
+    --brass:#D3A85A; --brass-soft:rgba(211,168,90,.14);
+    --r-lg:20px; --r-md:14px; --r-sm:10px;
+    --ease:cubic-bezier(.2,.85,.25,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--void); color:var(--text);
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    min-height:100vh; -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(1100px 620px at 78% -8%, rgba(211,168,90,.06), transparent 60%),
+      radial-gradient(900px 560px at 8% 108%, rgba(62,224,160,.05), transparent 62%);
+    background-attachment:fixed;
+  }
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:1; opacity:.035;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .stage{position:relative;z-index:2}
+  input::placeholder{color:#4E535C}
+  input[type=date]{color-scheme:dark}
+  button{cursor:pointer;font-family:inherit;color:inherit}
+  input,select{font-family:inherit}
+  ::selection{background:var(--brass-soft);color:var(--text)}
+
+  .wrap{max-width:1000px;margin:0 auto;padding:26px 20px 60px}
+  .center{min-height:82vh;display:grid;place-items:center;padding:20px}
+  .serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:.01em}
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:10.5px;text-transform:uppercase;letter-spacing:.18em;color:var(--text-faint);font-weight:600}
+
+  .mark{display:flex;align-items:center;gap:11px}
+  .diamond{width:16px;height:16px;flex-shrink:0;transform:rotate(45deg);
+    background:linear-gradient(135deg,var(--brass),#B98A3C);border-radius:3px;
+    box-shadow:0 0 18px rgba(211,168,90,.45)}
+  .wordmark{font-weight:700;letter-spacing:-.02em;line-height:1}
+
+  .panel{background:linear-gradient(180deg,var(--surface),var(--void-2));
+    border:1px solid var(--hairline);border-radius:var(--r-lg);position:relative}
+  .panel::before{content:"";position:absolute;inset:0;border-radius:var(--r-lg);
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 40%);pointer-events:none}
+
+  .field{width:100%;background:var(--void-2);border:1px solid var(--hairline);
+    border-radius:var(--r-md);padding:13px 15px;color:var(--text);font-size:14.5px;
+    outline:none;transition:border-color .2s,box-shadow .2s}
+  .field:focus{border-color:var(--brass);box-shadow:0 0 0 3px var(--brass-soft)}
+
+  .btn{width:100%;border:none;border-radius:var(--r-md);padding:14px 0;
+    font-size:15px;font-weight:600;letter-spacing:.01em;transition:transform .12s var(--ease),filter .2s,box-shadow .2s}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn-solid{background:var(--text);color:var(--void)}
+  .btn-solid:hover{filter:brightness(1.05)}
+  .btn-pos{background:linear-gradient(180deg,#48e6a9,#2fce93);color:#06251A;box-shadow:0 6px 22px -8px rgba(62,224,160,.6)}
+  .btn-neg{background:linear-gradient(180deg,#ff9668,#f67a4c);color:#2c1305;box-shadow:0 6px 22px -8px rgba(255,138,91,.55)}
+  .btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--hairline);
+    border-radius:999px;padding:9px 16px;font-size:13px;font-weight:500;width:auto;transition:.2s}
+  .btn-ghost:hover{color:var(--text);border-color:var(--text-faint)}
+
+  .seg{display:flex;gap:4px;background:var(--void-2);padding:4px;border-radius:999px;border:1px solid var(--hairline-soft)}
+  .seg button{flex:1;background:transparent;color:var(--text-dim);border:none;
+    padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;transition:.22s var(--ease)}
+  .seg button.on{background:var(--surface-3);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+
+  .spinner{width:30px;height:30px;border:2.5px solid var(--hairline);border-top-color:var(--brass);
+    border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,14px);
+    background:var(--surface-3);border:1px solid var(--hairline);color:var(--text);
+    padding:12px 20px;border-radius:999px;font-size:13.5px;font-weight:500;opacity:0;
+    transition:.3s var(--ease);pointer-events:none;z-index:60;box-shadow:0 14px 40px -12px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pos);margin-right:8px;vertical-align:middle}
+  .err{background:var(--neg-soft);border:1px solid rgba(255,138,91,.4);color:#ffb590;
+    padding:11px 15px;border-radius:var(--r-sm);font-size:13px;line-height:1.5;font-family:'JetBrains Mono',monospace}
+  .fade{animation:fade .5s var(--ease) both}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .livedot{width:7px;height:7px;border-radius:50%;background:var(--pos);position:relative}
+  .livedot::after{content:"";position:absolute;inset:-4px;border-radius:50%;
+    border:1px solid var(--pos);opacity:.5;animation:ping 1.8s ease-out infinite}
+  @keyframes ping{0%{transform:scale(.6);opacity:.6}100%{transform:scale(1.7);opacity:0}}
+
+  .arc{animation:draw 1.05s var(--ease) forwards}
+  @keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms!important;transition-duration:.001ms!important}
+  }
+
+  .console{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+  .stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:760px){
+    .console{grid-template-columns:1fr}
+    .stat3{grid-template-columns:1fr}
+    .wrap{padding:20px 16px 50px}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="app" class="wrap"><div class="center"><div class="spinner"></div></div></div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, doc, addDoc, deleteDoc, query, where,
+  onSnapshot, serverTimestamp, setDoc, getDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDH8-jPC_R1lBLXDMPHxS3fgH_Lf7NZiJQ",
+  authDomain: "dasaver.firebaseapp.com",
+  projectId: "dasaver",
+  storageBucket: "dasaver.firebasestorage.app",
+  messagingSenderId: "465554765492",
+  appId: "1:465554765492:web:bf60a45d16fee9385fc9e1"
+};
+
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+
+// ── constants ───────────────────────────────────────────────
+const RIYAL = "ر.س";
+const CATS = {
+  income: [
+    {id:"salary",label:"Salary",ar:"راتب"},{id:"business",label:"Business",ar:"عمل"},
+    {id:"gift",label:"Gift",ar:"هدية"},{id:"other-in",label:"Other",ar:"أخرى"}
+  ],
+  spend: [
+    {id:"food",label:"Food",ar:"طعام"},{id:"transport",label:"Transport",ar:"نقل"},
+    {id:"bills",label:"Bills",ar:"فواتير"},{id:"shopping",label:"Shopping",ar:"تسوق"},
+    {id:"health",label:"Health",ar:"صحة"},{id:"other-out",label:"Other",ar:"أخرى"}
+  ]
+};
+const catLabel=(k,id)=>CATS[k]?.find(c=>c.id===id)?.label||id;
+const fmt=n=>new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0);
+const todayISO=()=>new Date().toISOString().slice(0,10);
+const prettyDate=iso=>new Date(iso+"T00:00:00").toLocaleDateString("en-US",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const shortDate=iso=>new Date(iso+"T00:00:00").toLocaleDateString("en-US",{day:"numeric",month:"short"});
+const hm=sec=>sec?new Date(sec*1000).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"}):"";
+const esc=s=>(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const app_el=$("app");
+
+let toastTimer;
+function toast(msg){const t=$("toast");t.innerHTML=`<span class="dot"></span>${esc(msg)}`;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2200);}
+
+// count-up cache survives innerHTML swaps
+const disp={};
+function countTo(el,key,to,dur=750){
+  if(!el)return;
+  const from=disp[key]??0;
+  if(from===to){el.textContent=fmt(to);disp[key]=to;return;}
+  const t0=performance.now();
+  requestAnimationFrame(function tick(t){
+    const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent=fmt(from+(to-from)*e);
+    if(p<1)requestAnimationFrame(tick); else {el.textContent=fmt(to);disp[key]=to;}
+  });
+}
+
+// ── config guard ────────────────────────────────────────────
+if(firebaseConfig.apiKey==="PASTE_API_KEY"){
+  app_el.innerHTML=`<div class="center"><div class="panel fade" style="max-width:460px;padding:30px">
+    <div class="eyebrow" style="margin-bottom:12px">System · not linked</div>
+    <div class="serif" style="font-size:30px;line-height:1.1;margin-bottom:12px">Connect the console</div>
+    <p style="color:var(--text-dim);line-height:1.65;font-size:14.5px">
+    This build isn't wired to Firebase yet. Open <b style="color:var(--text)">dasaver.html</b> in a text editor,
+    find the <b style="color:var(--text)">firebaseConfig</b> block near the top of the script, and paste in the
+    config from your Firebase console. The setup guide walks each step.</p></div></div>`;
+  throw new Error("Firebase not configured");
+}
+
+// ── app state ───────────────────────────────────────────────
+let user=null, activeDay=todayISO(), unsub=null, dayEntries=[], viewMode="day";
+let curKind="spend", curCat=CATS.spend[0].id;
+
+onAuthStateChanged(auth, async u=>{
+  user=u;
+  if(u){
+    const pref=doc(db,"users",u.uid);
+    const snap=await getDoc(pref).catch(()=>null);
+    if(!snap||!snap.exists()){
+      await setDoc(pref,{name:u.displayName||"",email:u.email||"",created:serverTimestamp()}).catch(()=>{});
+    }
+    for(const k in disp) delete disp[k];   // reset count-up cache per session
+    renderApp();
+  } else {
+    if(unsub){unsub();unsub=null;}
+    renderAuth();
+  }
+});
+
+// ── AUTH ────────────────────────────────────────────────────
+function renderAuth(){
+  app_el.innerHTML=`
+  <div class="center"><div style="max-width:400px;width:100%">
+    <div class="fade" style="text-align:center;margin-bottom:26px">
+      <div style="display:inline-flex;margin-bottom:20px">${gauge(1,0,132,true)}</div>
+      <div class="mark" style="justify-content:center;margin-bottom:8px">
+        <span class="diamond"></span>
+        <span class="wordmark" style="font-size:30px">DaSaver</span>
+      </div>
+      <div class="eyebrow">مركز القيادة · command center</div>
+    </div>
+    <div class="panel fade" style="padding:24px">
+      <p style="color:var(--text-dim);font-size:14px;line-height:1.6;margin-bottom:20px;text-align:center">
+        Log every riyal in and out, day by day. Signed in, your ledger syncs to every device.</p>
+      <div id="authErr" style="margin-bottom:14px"></div>
+      <button id="googleBtn" class="btn" style="background:#fff;color:#18181b;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>
+        Continue with Google
+      </button>
+      <div style="display:flex;align-items:center;gap:12px;margin:2px 0 16px;color:var(--text-faint);font-size:11px;text-transform:uppercase;letter-spacing:.14em">
+        <div style="flex:1;height:1px;background:var(--hairline)"></div>or email<div style="flex:1;height:1px;background:var(--hairline)"></div>
+      </div>
+      <input id="email" class="field" type="email" placeholder="Email" autocomplete="email" style="margin-bottom:10px" />
+      <input id="pass" class="field" type="password" placeholder="Password · 6+ characters" autocomplete="current-password" style="margin-bottom:14px" />
+      <div style="display:flex;gap:10px">
+        <button id="loginBtn" class="btn btn-solid" style="flex:1">Sign in</button>
+        <button id="signupBtn" class="btn" style="flex:1;background:var(--surface-3);color:var(--text)">Create account</button>
+      </div>
+    </div>
+    <div class="eyebrow" style="text-align:center;margin-top:18px;opacity:.7">SAR · synced · private to you</div>
+  </div></div>`;
+  animateArcs();
+  $("googleBtn").onclick=()=>signInWithPopup(auth,googleProvider).catch(authErr);
+  $("loginBtn").onclick=()=>signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value).catch(authErr);
+  $("signupBtn").onclick=()=>createUserWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value).catch(authErr);
+  [$("email"),$("pass")].forEach(el=>el.addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click();}));
+}
+function authErr(e){
+  const map={
+    "auth/invalid-email":"That email doesn't look right.",
+    "auth/missing-password":"Enter a password.",
+    "auth/weak-password":"Password needs at least 6 characters.",
+    "auth/email-already-in-use":"That email already has an account — use Sign in.",
+    "auth/invalid-credential":"Email or password is incorrect.",
+    "auth/user-not-found":"No account with that email — create one.",
+    "auth/wrong-password":"Incorrect password.",
+    "auth/popup-closed-by-user":"Sign-in window closed before finishing.",
+    "auth/unauthorized-domain":"This domain isn't authorized in Firebase → Auth → Settings → Authorized domains."
+  };
+  const el=$("authErr"); if(el) el.innerHTML=`<div class="err">${esc(map[e.code]||e.message)}</div>`;
+}
+
+// ── SHELL ───────────────────────────────────────────────────
+function renderApp(){
+  const name=user.displayName||(user.email?user.email.split("@")[0]:"there");
+  app_el.innerHTML=`
+    <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;flex-wrap:wrap;gap:14px">
+      <div class="mark">
+        <span class="diamond"></span>
+        <div>
+          <div class="wordmark" style="font-size:21px">DaSaver</div>
+          <div style="display:flex;align-items:center;gap:7px;margin-top:3px">
+            <span class="livedot"></span>
+            <span class="eyebrow" style="letter-spacing:.12em">Live · ${esc(name)}</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="seg">
+          <button id="tDay" class="${viewMode==='day'?'on':''}">Today</button>
+          <button id="tRep" class="${viewMode==='report'?'on':''}">Reports</button>
+        </div>
+        <button id="signout" class="btn-ghost">Sign out</button>
+      </div>
+    </header>
+    <div id="body"></div>`;
+  $("tDay").onclick=()=>{if(viewMode!=="day"){viewMode="day";renderApp();}};
+  $("tRep").onclick=()=>{if(viewMode!=="report"){viewMode="report";renderApp();}};
+  $("signout").onclick=()=>signOut(auth);
+  if(viewMode==="day"){renderDayShell();subscribeDay();} else {loadReport();}
+}
+
+// ── DAY VIEW ────────────────────────────────────────────────
+function renderDayShell(){
+  $("body").innerHTML=`
+  <div class="console fade">
+    <aside style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel" style="padding:22px 20px;text-align:center">
+        <div class="eyebrow" style="margin-bottom:16px">Balance · today</div>
+        <div id="gaugeWrap" style="position:relative;display:inline-flex;justify-content:center"></div>
+        <div id="readouts" style="margin-top:18px;display:flex;gap:10px"></div>
+      </div>
+      <div class="panel" style="padding:16px 18px">
+        <label class="eyebrow" style="display:block;margin-bottom:9px">Ledger date</label>
+        <input id="dayPick" type="date" class="field mono" style="margin-bottom:8px" value="${activeDay}" max="${todayISO()}" />
+        <div id="prettyDay" style="color:var(--text-dim);font-size:12.5px">${prettyDate(activeDay)}</div>
+      </div>
+    </aside>
+
+    <main style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel" style="padding:20px">
+        <div class="seg" style="margin-bottom:20px">
+          <button id="kIn">Income</button>
+          <button id="kOut">Spend</button>
+        </div>
+        <div id="amountBox" style="display:flex;align-items:baseline;gap:12px;background:var(--void-2);
+          border:1px solid var(--hairline);border-radius:var(--r-md);padding:16px 18px;margin-bottom:18px;transition:border-color .2s,box-shadow .2s">
+          <span id="riyal" class="mono" style="font-size:15px;color:var(--brass);font-weight:600">${RIYAL}</span>
+          <input id="amount" class="serif" inputmode="decimal" placeholder="0.00"
+            style="flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:44px;line-height:1;width:100%" />
+        </div>
+        <label class="eyebrow" style="display:block;margin-bottom:11px">Category</label>
+        <div id="cats" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px"></div>
+        <input id="note" class="field" placeholder="Add a note (optional)" style="margin-bottom:16px" />
+        <button id="saveBtn" class="btn">Record entry</button>
+      </div>
+      <div class="panel" style="padding:8px 8px 6px" id="list"></div>
+    </main>
+  </div>`;
+
+  $("dayPick").onchange=e=>{activeDay=e.target.value;$("prettyDay").textContent=prettyDate(activeDay);subscribeDay();};
+  $("kIn").onclick=()=>setKind("income");
+  $("kOut").onclick=()=>setKind("spend");
+  const amt=$("amount"), box=$("amountBox");
+  amt.addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^\d.]/g,"").replace(/(\..*)\./g,"$1");});
+  amt.addEventListener("focus",()=>{box.style.borderColor="var(--brass)";box.style.boxShadow="0 0 0 3px var(--brass-soft)";});
+  amt.addEventListener("blur",()=>{box.style.borderColor="var(--hairline)";box.style.boxShadow="none";});
+  amt.addEventListener("keydown",e=>{if(e.key==="Enter")saveEntry();});
+  $("note").addEventListener("keydown",e=>{if(e.key==="Enter")saveEntry();});
+  $("saveBtn").onclick=saveEntry;
+  setKind(curKind);
+}
+function setKind(k){
+  curKind=k; curCat=CATS[k][0].id;
+  $("kIn").className = k==="income"?"on":"";
+  $("kOut").className= k==="spend"?"on":"";
+  const b=$("saveBtn");
+  b.textContent = k==="income"?"Record income":"Record spend";
+  b.className = "btn "+(k==="income"?"btn-pos":"btn-neg");
+  renderCats();
+}
+function renderCats(){
+  const k=curKind, col=k==="income"?"var(--pos)":"var(--neg)", soft=k==="income"?"var(--pos-soft)":"var(--neg-soft)";
+  $("cats").innerHTML=CATS[k].map(c=>{
+    const on=curCat===c.id;
+    return `<button data-c="${c.id}" style="background:${on?soft:'var(--void-2)'};color:${on?col:'var(--text-dim)'};
+      border:1px solid ${on?col:'var(--hairline)'};padding:8px 13px;border-radius:999px;font-size:13px;font-weight:500;
+      transition:.18s var(--ease)">${c.label}<span style="opacity:.5;font-size:11px;margin-left:4px">${c.ar}</span></button>`;
+  }).join("");
+  $("cats").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{curCat=btn.dataset.c;renderCats();});
+}
+
+async function saveEntry(){
+  const amt=parseFloat($("amount").value);
+  if(!amt||amt<=0){toast("Enter an amount to record");$("amount").focus();return;}
+  try{
+    await addDoc(collection(db,"entries"),{
+      uid:user.uid, kind:curKind, amount:amt, category:curCat,
+      note:$("note").value.trim(), day:activeDay, created:serverTimestamp()
+    });
+    $("amount").value=""; $("note").value=""; $("amount").focus();
+    toast(curKind==="income"?"Income recorded":"Spend recorded");
+  }catch(e){ toast("Couldn't save — check connection"); }
+}
+
+function subscribeDay(){
+  if(unsub){unsub();unsub=null;}
+  if(!$("list"))return;
+  const q=query(collection(db,"entries"),where("uid","==",user.uid),where("day","==",activeDay));
+  unsub=onSnapshot(q,snap=>{
+    dayEntries=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>(b.created?.seconds||0)-(a.created?.seconds||0));
+    paintDay();
+  },err=>{ if($("list")) $("list").innerHTML=`<div class="err" style="margin:10px">Couldn't load entries. ${esc(err.message||"")}</div>`; });
+}
+function paintDay(){
+  let inc=0,spd=0; for(const e of dayEntries) e.kind==="income"?inc+=e.amount:spd+=e.amount;
+  const net=inc-spd;
+  const g=$("gaugeWrap");
+  if(g){
+    g.innerHTML=gauge(inc,spd,168)+`
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">
+        <div class="serif" style="font-size:33px;line-height:1;color:${net>=0?'var(--pos)':'var(--neg)'}">
+          <span id="netNum">0.00</span></div>
+        <div class="eyebrow" style="margin-top:5px">${net>=0?'Surplus':'Deficit'} · ${RIYAL}</div>
+      </div>`;
+    animateArcs();
+    countTo($("netNum"),"dayNet",Math.abs(net));
+  }
+  const r=$("readouts");
+  if(r) r.innerHTML=readout("In",inc,"pos")+readout("Out",spd,"neg");
+  const L=$("list"); if(!L)return;
+  L.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 12px 11px">
+      <span class="eyebrow">${dayEntries.length} ${dayEntries.length===1?"entry":"entries"}</span>
+      <span class="eyebrow" style="color:var(--text-faint)">${shortDate(activeDay)}</span></div>`+
+    (dayEntries.length?dayEntries.map(rowHTML).join(""):
+      `<div style="text-align:center;padding:26px 16px 30px;color:var(--text-dim);font-size:14px;line-height:1.5">
+        Nothing logged for this day.<br><span style="color:var(--text-faint);font-size:13px">Record your first entry above.</span></div>`);
+  L.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this entry? This can't be undone."))return;
+    try{await deleteDoc(doc(db,"entries",b.dataset.del));toast("Entry deleted");}catch{toast("Couldn't delete");}
+  });
+}
+function readout(label,val,tone){
+  const col=tone==="pos"?"var(--pos)":"var(--neg)";
+  return `<div style="flex:1;background:var(--void-2);border:1px solid var(--hairline-soft);border-radius:var(--r-sm);padding:10px 12px;text-align:left">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+      <span style="width:6px;height:6px;border-radius:50%;background:${col}"></span>
+      <span class="eyebrow" style="letter-spacing:.1em">${label}</span></div>
+    <div class="mono" style="font-size:15px;font-weight:600;color:${col}">${fmt(val)}</div></div>`;
+}
+function rowHTML(e){
+  const inc=e.kind==="income", col=inc?"var(--pos)":"var(--neg)";
+  return `<div class="fade" style="display:flex;align-items:center;gap:13px;padding:13px 12px;border-top:1px solid var(--hairline-soft)">
+    <div style="width:3px;align-self:stretch;border-radius:2px;background:${col};opacity:.8"></div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+        <span style="font-size:14.5px;font-weight:500">${esc(catLabel(e.kind,e.category))}</span>
+        <span class="mono" style="font-weight:600;font-size:14.5px;white-space:nowrap;color:${col}">${inc?"+":"−"}${fmt(e.amount)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:10px;margin-top:2px">
+        <span style="color:var(--text-dim);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.note?esc(e.note):'<span style="color:var(--text-faint)">—</span>'}</span>
+        <span class="mono" style="color:var(--text-faint);font-size:11px;white-space:nowrap">${hm(e.created?.seconds)}</span>
+      </div>
+    </div>
+    <button data-del="${e.id}" title="Delete" style="background:transparent;border:none;color:var(--text-faint);
+      font-size:18px;line-height:1;padding:4px 6px;border-radius:6px;flex-shrink:0;transition:.15s"
+      onmouseover="this.style.color='var(--neg)';this.style.background='var(--neg-soft)'"
+      onmouseout="this.style.color='var(--text-faint)';this.style.background='transparent'">×</button>
+  </div>`;
+}
+
+// ── REPORTS ─────────────────────────────────────────────────
+let reportRange="all", allRows=[];
+async function loadReport(){
+  $("body").innerHTML=`<div class="center" style="min-height:40vh"><div class="spinner"></div></div>`;
+  const q=query(collection(db,"entries"),where("uid","==",user.uid));
+  if(unsub){unsub();unsub=null;}
+  unsub=onSnapshot(q,snap=>{
+    allRows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    paintReport();
+  },err=>{$("body").innerHTML=`<div class="err" style="margin:12px">Couldn't load reports. ${esc(err.message||"")}</div>`;});
+}
+function paintReport(){
+  const rows=filterRange(allRows,reportRange);
+  let inc=0,spd=0; const byCat={}, byDay={};
+  for(const r of rows){
+    r.kind==="income"?inc+=r.amount:spd+=r.amount;
+    const ck=r.kind+":"+r.category; byCat[ck]=(byCat[ck]||0)+r.amount;
+    byDay[r.day]=(byDay[r.day]||0)+(r.kind==="income"?r.amount:-r.amount);
+  }
+  const net=inc-spd;
+  const cats=Object.entries(byCat).map(([k,v])=>{const[kind,id]=k.split(":");return{kind,id,label:catLabel(kind,id),total:v};}).sort((a,b)=>b.total-a.total);
+  const maxCat=Math.max(1,...cats.map(c=>c.total));
+  const days=Object.keys(byDay).sort();
+  const trend=days.map(d=>({day:d,net:byDay[d]}));
+  const sorted=rows.slice().sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:(b.created?.seconds||0)-(a.created?.seconds||0));
+
+  $("body").innerHTML=`
+    <div class="fade" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+      <div class="seg">
+        ${["all","30","7"].map(v=>`<button data-r="${v}" class="${reportRange===v?'on':''}">${v==="all"?"All time":v+"d"}</button>`).join("")}
+      </div>
+      <button id="csvBtn" class="btn-ghost">Export CSV</button>
+    </div>
+
+    <div class="panel fade" style="padding:20px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px">
+        <span class="eyebrow">Net flow · by day</span>
+        <span class="mono" style="font-size:12px;color:${net>=0?'var(--pos)':'var(--neg)'}">${net>=0?'+':'−'}${fmt(Math.abs(net))} ${RIYAL}</span>
+      </div>
+      ${trendChart(trend)}
+    </div>
+
+    <div class="stat3 fade" style="margin-bottom:16px">
+      ${stat("Total in",inc,"pos","statIn")}${stat("Total out",spd,"neg","statOut")}${stat("Net saved",net,net>=0?"pos":"neg","statNet")}
+    </div>
+
+    <div class="panel fade" style="padding:20px;margin-bottom:16px">
+      <div class="eyebrow" style="margin-bottom:16px">Where it moves</div>
+      ${cats.length?cats.map(c=>{
+        const inc2=c.kind==="income", col=inc2?"var(--pos)":"var(--neg)";
+        return `<div style="margin-bottom:15px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+            <span style="font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:8px">
+              <span style="color:${col};font-size:10px">${inc2?"▲":"▼"}</span>${c.label}</span>
+            <span class="mono" style="font-size:13px;color:var(--text-dim)">${fmt(c.total)} ${RIYAL}</span></div>
+          <div style="height:6px;background:var(--void-2);border-radius:4px;overflow:hidden">
+            <div style="height:100%;border-radius:4px;width:${c.total/maxCat*100}%;background:${col};
+              box-shadow:0 0 12px -2px ${col};transition:width .7s var(--ease)"></div></div>
+        </div>`;}).join(""):emptyBlock("No entries in this range.")}
+    </div>
+
+    <div class="panel fade" style="padding:8px 8px 6px">
+      <div style="padding:12px 12px 11px"><span class="eyebrow">Ledger · ${rows.length} ${rows.length===1?"entry":"entries"}</span></div>
+      ${sorted.length?sorted.map(repRow).join(""):emptyBlock("Nothing here yet.")}
+    </div>`;
+
+  countTo($("statIn"),"statIn",inc);
+  countTo($("statOut"),"statOut",spd);
+  countTo($("statNet"),"statNet",Math.abs(net));
+  $("body").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{reportRange=b.dataset.r;paintReport();});
+  $("csvBtn").onclick=()=>exportCSV(sorted);
+}
+function repRow(r){
+  const inc=r.kind==="income", col=inc?"var(--pos)":"var(--neg)";
+  return `<div style="display:flex;align-items:center;gap:13px;padding:12px;border-top:1px solid var(--hairline-soft)">
+    <div style="width:3px;align-self:stretch;border-radius:2px;background:${col};opacity:.8"></div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+        <span style="font-size:14px;font-weight:500">${esc(catLabel(r.kind,r.category))}</span>
+        <span class="mono" style="font-weight:600;font-size:14px;white-space:nowrap;color:${col}">${inc?"+":"−"}${fmt(r.amount)}</span></div>
+      <div style="color:var(--text-faint);font-size:12px;margin-top:2px" class="mono">${shortDate(r.day)}${r.note?` · <span style="font-family:'Space Grotesk',sans-serif;color:var(--text-dim)">${esc(r.note)}</span>`:""}</div>
+    </div></div>`;
+}
+function stat(label,val,tone,id){
+  const col=tone==="pos"?"var(--pos)":"var(--neg)";
+  return `<div class="panel" style="padding:16px 18px">
+    <div class="eyebrow" style="margin-bottom:10px">${label}</div>
+    <div class="serif" style="font-size:30px;line-height:1;color:${col}">
+      <span id="${id}">0.00</span> <span class="mono" style="font-size:13px;opacity:.6">${RIYAL}</span></div></div>`;
+}
+function emptyBlock(msg){
+  return `<div style="text-align:center;padding:22px 16px 26px;color:var(--text-dim);font-size:13.5px">${esc(msg)}</div>`;
+}
+function filterRange(rows,range){
+  if(range==="all")return rows;
+  const c=new Date();c.setDate(c.getDate()-Number(range));
+  const cut=c.toISOString().slice(0,10);
+  return rows.filter(r=>r.day>=cut);
+}
+function exportCSV(rows){
+  const head=["date","type","category","amount_SAR","note"];
+  const lines=rows.map(r=>[r.day,r.kind,catLabel(r.kind,r.category),(r.amount||0).toFixed(2),(r.note||"").replace(/"/g,'""')].map(c=>`"${c}"`).join(","));
+  const csv=[head.join(","),...lines].join("\n");
+  const blob=new Blob([csv],{type:"text/csv"}),url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=`dasaver-report-${todayISO()}.csv`;a.click();URL.revokeObjectURL(url);
+}
+
+// ── TREND CHART ─────────────────────────────────────────────
+function trendChart(pts){
+  const W=680,H=120,pad=8;
+  if(!pts.length) return `<div style="height:${H}px;display:grid;place-items:center;color:var(--text-faint);font-size:13px">No data yet</div>`;
+  if(pts.length===1){
+    const only=pts[0], pos=only.net>=0;
+    return `<div style="height:${H}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+      <div class="mono" style="font-size:22px;color:${pos?'var(--pos)':'var(--neg)'}">${pos?'+':'−'}${fmt(Math.abs(only.net))}</div>
+      <div class="eyebrow">${shortDate(only.day)}</div></div>`;
+  }
+  const vals=pts.map(p=>p.net);
+  let min=Math.min(0,...vals), max=Math.max(0,...vals);
+  if(min===max){min-=1;max+=1;}
+  const range=max-min;
+  const X=i=>pad+i*((W-2*pad)/(pts.length-1));
+  const Y=v=>pad+(1-(v-min)/range)*(H-2*pad);
+  const zeroY=Y(0);
+  const line=pts.map((p,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(p.net).toFixed(1)}`).join(" ");
+  const area=`${line} L${X(pts.length-1).toFixed(1)},${zeroY.toFixed(1)} L${X(0).toFixed(1)},${zeroY.toFixed(1)} Z`;
+  const last=pts[pts.length-1], lastPos=last.net>=0;
+  const lc=lastPos?"var(--pos)":"var(--neg)";
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:${H}px;display:block">
+    <defs>
+      <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${lc}" stop-opacity=".28"/>
+        <stop offset="100%" stop-color="${lc}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <line x1="0" y1="${zeroY}" x2="${W}" y2="${zeroY}" stroke="var(--hairline)" stroke-width="1" stroke-dasharray="3 4"/>
+    <path d="${area}" fill="url(#tg)"/>
+    <path d="${line}" fill="none" stroke="${lc}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"
+      style="filter:drop-shadow(0 0 6px ${lastPos?'rgba(62,224,160,.5)':'rgba(255,138,91,.5)'})"/>
+    <circle cx="${X(pts.length-1)}" cy="${Y(last.net)}" r="3.5" fill="${lc}"/>
+  </svg>`;
+}
+
+// ── BALANCE INSTRUMENT (signature) ──────────────────────────
+function gauge(inc,spd,size,idle){
+  const stroke=size>150?13:10;
+  const r=(size-stroke)/2, cx=size/2, cy=size/2, C=2*Math.PI*r;
+  const total=inc+spd;
+  const gap=total? Math.min(0.05, 6/C) : 0;
+  const incF=total? inc/total : 0;
+  const incDeg=incF*360;
+  const track=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--hairline)" stroke-width="${stroke}"/>`;
+  const originTick=`<line x1="${cx}" y1="${cy-r-stroke/2-3}" x2="${cx}" y2="${cy-r+stroke/2+3}" stroke="var(--brass)" stroke-width="2" opacity=".8"/>`;
+  if(idle||total===0){
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      ${track}
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--brass)" stroke-width="${stroke}"
+        stroke-linecap="round" stroke-dasharray="${(C*0.16).toFixed(1)} ${C}" transform="rotate(-90 ${cx} ${cy})"
+        class="arc" style="--len:${(C*0.16).toFixed(1)};opacity:.5"/>
+      ${originTick}</svg>`;
+  }
+  const incLen=Math.max(0,(incF-gap)*C), spdLen=Math.max(0,((1-incF)-gap)*C);
+  const incArc = inc>0? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--pos)" stroke-width="${stroke}"
+      stroke-linecap="round" stroke-dasharray="${incLen.toFixed(1)} ${C}" transform="rotate(-90 ${cx} ${cy})"
+      class="arc" style="--len:${incLen.toFixed(1)};filter:drop-shadow(0 0 5px rgba(62,224,160,.5))"/>`:"";
+  const spdArc = spd>0? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--neg)" stroke-width="${stroke}"
+      stroke-linecap="round" stroke-dasharray="${spdLen.toFixed(1)} ${C}" transform="rotate(${(-90+incDeg+gap*360).toFixed(1)} ${cx} ${cy})"
+      class="arc" style="--len:${spdLen.toFixed(1)};filter:drop-shadow(0 0 5px rgba(255,138,91,.5))"/>`:"";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    ${track}${incArc}${spdArc}${originTick}</svg>`;
+}
+function animateArcs(){
+  document.querySelectorAll(".arc").forEach(el=>{
+    el.style.animation="none"; void el.offsetWidth; el.style.animation="";
+  });
+}
+</script>
+</body>
+</html>
